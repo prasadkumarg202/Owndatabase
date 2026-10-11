@@ -196,12 +196,17 @@ async function verifySigned(token: string, projectId: string, bucket: string, pa
 }
 
 async function sendObject(req: FastifyRequest, reply: FastifyReply, b: Bucket, obj: any, transform?: Record<string, any>) {
-  const stored = await backend.get(storageKey(b, obj.name));
-  if (!stored) throw new HttpError(404, 'Object data missing from storage backend');
   reply.header('Cache-Control', b.is_public ? 'public, max-age=3600' : 'private, max-age=0, no-store');
   reply.header('ETag', `"${obj.etag}"`);
   reply.header('Last-Modified', new Date(obj.updated_at).toUTCString());
+  // Answer "not modified" before opening the object: an opened backend stream that is never read
+  // keeps its S3 connection checked out, and enough of them exhaust the pool so every later
+  // download waits for a socket timeout.
   if (req.headers['if-none-match'] === `"${obj.etag}"` && !transform) return reply.status(304).send();
+  const stored = await backend.get(storageKey(b, obj.name));
+  if (!stored) throw new HttpError(404, 'Object data missing from storage backend');
+  // release the backend connection if the client goes away before the body is fully sent
+  reply.raw.once('close', () => { if (!stored.stream.destroyed) stored.stream.destroy(); });
 
   const q = (req.query ?? {}) as Record<string, string>;
   const t = transform ?? (q['width'] || q['height'] || q['format'] || q['quality'] ? q : null);

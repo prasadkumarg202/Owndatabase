@@ -14,6 +14,8 @@ import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { randomUUID } from 'node:crypto';
+import { Agent as HttpAgent } from 'node:http';
+import { Agent as HttpsAgent } from 'node:https';
 import {
   S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, CopyObjectCommand,
   HeadBucketCommand, CreateBucketCommand, CreateMultipartUploadCommand, UploadPartCommand,
@@ -83,6 +85,14 @@ class S3Backend implements StorageBackend {
       ...(opts.endpoint ? { endpoint: opts.endpoint } : {}),
       region: opts.region, forcePathStyle: opts.forcePathStyle,
       credentials: { accessKeyId: opts.accessKeyId, secretAccessKey: opts.secretAccessKey },
+      // bounded waits and a larger keep-alive pool: a stuck object store or a slow client must not
+      // queue every other download behind it (the SDK default is 50 sockets and no timeouts)
+      requestHandler: {
+        connectionTimeout: 5_000,
+        requestTimeout: 60_000,
+        httpAgent: new HttpAgent({ keepAlive: true, maxSockets: 256 }),
+        httpsAgent: new HttpsAgent({ keepAlive: true, maxSockets: 256 }),
+      },
     });
   }
   async init() {
