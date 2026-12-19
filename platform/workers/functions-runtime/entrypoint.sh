@@ -41,4 +41,4 @@ fi
 mkdir -p "${WORK_DIR:-/work}"
 chmod 0711 "${WORK_DIR:-/work}"
 
-exec setpriv --bounding-set -net_admin,-net_raw --inh-caps -all -- node /app/server.mjs
+exec setpriv --bounding-set -net_admin,-net_raw,-setpcap --inh-caps -all -- node /app/server.mjs

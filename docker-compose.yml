@@ -431,7 +431,7 @@ services:
     cap_drop: [ALL]
     # NET_ADMIN only for the firewall in entrypoint.sh (dropped before the runtime starts);
     # SETUID/SETGID/CHOWN/KILL to run and stop each invocation as its project's uid
-    cap_add: [NET_ADMIN, SETUID, SETGID, CHOWN, KILL]
+    cap_add: [NET_ADMIN, SETUID, SETGID, CHOWN, KILL, SETPCAP]
     security_opt:
       - no-new-privileges:true
     read_only: true
