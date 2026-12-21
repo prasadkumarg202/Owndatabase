@@ -7,6 +7,8 @@
  * POST /api/auth/logout    — Revoke current session (?all=true for all devices)
  * GET  /api/auth/me        — Current user profile
  * GET  /api/auth/sessions  — Active sessions
+ * POST /api/auth/forgot-password — Email a one-time reset link (same reply whether or not the account exists)
+ * POST /api/auth/reset-password  — Set a new password with that link's token; signs out every session
  */
 
 import { FastifyInstance, FastifyPluginAsync } from 'fastify';
@@ -19,6 +21,11 @@ import { redis } from '../lib/redis.js';
 import { logger } from '../lib/logger.js';
 import { config } from '../config.js';
 import { audit, userId } from '../lib/access.js';
+import { jobsQueue } from '../lib/queues.js';
+
+// Reset links live in Redis only: one hour, single use.
+const RESET_TTL_SECONDS = 3600;
+const resetKey = (token: string) => `cp:pwreset:${createHash('sha256').update(token).digest('hex')}`;
 
 const signupSchema = z.object({
   email: z.string().email().toLowerCase().trim(),
@@ -188,6 +195,63 @@ export const authRoutes: FastifyPluginAsync = async (server: FastifyInstance) =>
     `;
     if (!user) return reply.status(404).send({ error: 'Not Found', message: 'User not found' });
     return reply.send(user);
+  });
+
+  server.post('/forgot-password', {
+    config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+    schema: { tags: ['auth'], summary: 'Email a password reset link' },
+  }, async (request, reply) => {
+    const input = z.object({ email: z.string().email().toLowerCase().trim() }).safeParse(request.body);
+    if (!input.success) return reply.status(400).send({ error: 'Validation Error', message: 'Please enter a valid email' });
+    const { email } = input.data;
+    // Same reply either way, so this endpoint cannot be used to find out who has an account
+    const done = { success: true, message: 'If an account exists for that email, a reset link is on its way.' };
+
+    const [user] = await db`SELECT id, email, name, is_active FROM control_plane.platform_users WHERE email = ${email}`;
+    if (!user || !user['is_active']) return reply.send(done);
+
+    const token = randomBytes(32).toString('hex');
+    await redis.set(resetKey(token), user['id'] as string, 'EX', RESET_TTL_SECONDS);
+    const url = `${config.publicUrl.replace(/\/$/, '')}/reset-password?token=${token}`;
+    const hello = (user['name'] as string) ? `Hi ${user['name']},` : 'Hi,';
+    await jobsQueue().add('email.send', {
+      payload: {
+        to: user['email'],
+        subject: 'Reset your AapStack password',
+        text: `${hello}\n\nSomeone asked to reset the password for your AapStack account. Open this link to choose a new one:\n\n${url}\n\nThe link works once and expires in 1 hour. If you didn't ask for this, you can ignore this email; your password stays the same.`,
+      },
+    }).catch((err) => request.log.warn({ err }, 'could not queue password reset email'));
+    await audit(request, 'user.password_reset_requested', { type: 'platform_user', id: user['id'] as string }, { email });
+    return reply.send(done);
+  });
+
+  server.post('/reset-password', {
+    config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    schema: { tags: ['auth'], summary: 'Set a new password using a reset link token' },
+  }, async (request, reply) => {
+    const input = z.object({
+      token: z.string().regex(/^[0-9a-f]{64}$/, 'This reset link is invalid'),
+      password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+    }).safeParse(request.body);
+    if (!input.success) {
+      return reply.status(400).send({ error: 'Validation Error', message: input.error.errors[0]?.message ?? 'Invalid input' });
+    }
+    // GETDEL makes the link single-use even if it is submitted twice at once
+    const uid = await redis.getdel(resetKey(input.data.token));
+    if (!uid) {
+      return reply.status(400).send({ error: 'Invalid Token', message: 'This reset link is invalid or has expired. Ask for a new one.' });
+    }
+    const passwordHash = await argon2.hash(input.data.password, ARGON2_OPTIONS);
+    const [user] = await db`
+      UPDATE control_plane.platform_users SET password_hash = ${passwordHash}
+      WHERE id = ${uid} AND is_active RETURNING id`;
+    if (!user) return reply.status(400).send({ error: 'Invalid Token', message: 'This reset link is invalid or has expired. Ask for a new one.' });
+
+    // Whoever knew the old password is signed out everywhere
+    const rows = await db`UPDATE control_plane.platform_sessions SET revoked_at = NOW() WHERE user_id = ${uid} AND revoked_at IS NULL RETURNING id`;
+    for (const r of rows) await redis.set(`cp:revoked:${r['id']}`, '1', 'EX', config.jwtExpiresIn);
+    await audit(request, 'user.password_reset', { type: 'platform_user', id: uid }, { sessions_revoked: rows.length });
+    return reply.send({ success: true });
   });
 
   server.get('/sessions', {

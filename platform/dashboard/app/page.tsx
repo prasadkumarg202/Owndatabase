@@ -107,7 +107,7 @@ export default function HomePage() {
             </p>
             <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
               Your startup&apos;s backend,{' '}
-              <span className="bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent">ready before lunch.</span>
+              <span className="bg-gradient-to-r from-blue-400 to-cyan-300 bg-clip-text text-transparent">ready before launch.</span>
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">
               Database, phone OTP over SMS and WhatsApp, email through Gmail, social logins, instant APIs and file storage,
