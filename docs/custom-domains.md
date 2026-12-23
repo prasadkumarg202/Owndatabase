@@ -42,3 +42,12 @@ keys still decide access (another project's key is refused on your domain).
 
 Removing a domain stops routing it immediately; its certificate is simply not
 renewed.
+
+## OAuth sign-in on a custom domain
+
+When sign-in starts on the project's domain (`https://api.example.com/auth/v1/authorize?provider=google`,
+which is what supabase-js does with `createClient('https://api.example.com', …)`), the provider is
+sent back to `https://api.example.com/auth/v1/callback` instead of the platform URL, so Google's
+"Choose an account to continue to …" screen shows **example.com**. Add that callback URL to the
+provider's allowed redirect URIs (Auth → Settings lists it once the domain is verified). Sign-in
+started on the platform host keeps using the platform callback, so both can stay registered.
