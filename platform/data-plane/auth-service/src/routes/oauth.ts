@@ -21,7 +21,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createRemoteJWKSet, decodeJwt, importPKCS8, jwtVerify, SignJWT, type JWTPayload } from 'jose';
 import { db } from '../lib/db.js';
-import { authPublicUrl, config } from '../config.js';
+import { config } from '../config.js';
+import { oauthCallbackUrl } from '../lib/custom-domains.js';
 import type { ProjectInfo } from '../lib/platform-auth.js';
 import { projectContext } from '../middleware/auth.js';
 import { authSecret } from '../lib/vault.js';
@@ -460,7 +461,7 @@ export default async function (server: FastifyInstance) {
 
     const url = new URL(endpoint(provider, def, 'authorize', creds.p.url)!);
     url.searchParams.set('client_id', creds.id);
-    url.searchParams.set('redirect_uri', `${authPublicUrl}/v1/${project.id}/callback`);
+    url.searchParams.set('redirect_uri', oauthCallbackUrl(req, project.id));
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('scope', scope);
     url.searchParams.set('state', state);
@@ -511,7 +512,7 @@ export default async function (server: FastifyInstance) {
     try {
       const secret = await clientSecret(projectId, provider, creds);
       const form: Record<string, string> = {
-        grant_type: 'authorization_code', code: q['code'], redirect_uri: `${authPublicUrl}/v1/${projectId}/callback`,
+        grant_type: 'authorization_code', code: q['code'], redirect_uri: oauthCallbackUrl(req, projectId),
       };
       if (def.pkce) form['code_verifier'] = st['code_verifier'] as string;
       const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' };

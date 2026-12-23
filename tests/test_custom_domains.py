@@ -92,3 +92,33 @@ def test_validation(dom, owner):
     assert dom.owner.post(f"/projects/{dom.id}/domains", json={"hostname": dom.domain}).status_code == 409
     other = create_project(owner, "Other 2")
     assert other.owner.post(f"/projects/{other.id}/domains", json={"hostname": dom.domain}).status_code == 409
+
+
+def test_oauth_callback_uses_the_custom_domain(dom):
+    """Sign-in started on the project's domain sends the provider back to that domain (its consent
+    screen then names the customer's site, not the platform); elsewhere the platform callback stays."""
+    from urllib.parse import parse_qs, urlparse
+    dom.admin.post(f"/projects/{dom.id}/domains/{dom.domain_id}/force-verify")
+    r = dom.owner.put(f"/projects/{dom.id}/auth-config", json={
+        "site_url": "https://app.example.com",
+        "providers": {"google": {"enabled": True, "client_id": "g-client", "client_secret": "g-secret"}}})
+    assert r.status_code == 200, r.text
+
+    def redirect_uri(resp):
+        assert resp.status_code == 302, resp.text
+        return parse_qs(urlparse(resp.headers["location"]).query)["redirect_uri"][0]
+
+    for _ in range(30):
+        r = via(dom, "/auth/v1/authorize?provider=google", allow_redirects=False)
+        if r.status_code == 302:
+            break
+        time.sleep(0.5)
+    assert redirect_uri(r) == f"https://{dom.domain}/auth/v1/callback"
+    # with the project id in the path on the custom domain: same
+    assert redirect_uri(via(dom, f"/auth/v1/{dom.id}/authorize?provider=google", allow_redirects=False)) == f"https://{dom.domain}/auth/v1/callback"
+    # on the platform host: unchanged
+    r = requests.get(f"{URLS['auth']}/v1/{dom.id}/authorize?provider=google", allow_redirects=False, timeout=10)
+    assert redirect_uri(r).endswith(f"/v1/{dom.id}/callback") and dom.domain not in redirect_uri(r)
+    # another project's domain never becomes this project's callback
+    r = requests.get(f"{URLS['auth']}/v1/{dom.id}/authorize?provider=google", headers={"X-Forwarded-Host": "evil.example.com"}, allow_redirects=False, timeout=10)
+    assert "evil.example.com" not in redirect_uri(r)

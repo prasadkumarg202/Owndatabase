@@ -130,6 +130,9 @@ function Settings({ projectId }: { projectId: string }) {
   const save = useMutation({ mutationFn: () => api.put(`/projects/${projectId}/auth-config`, { ...cfg, redirect_urls: (cfg.redirect_urls_text ?? cfg.redirect_urls.join('\n')).split('\n').map((s: string) => s.trim()).filter(Boolean), redirect_urls_text: undefined }), onSuccess: (r) => { setCfg(r); toast.success('Auth settings saved'); } });
   const { data: project } = useProject(projectId);
   const authUrl = project?.endpoints?.auth_url ?? '<auth url>';
+  // sign-in started on a verified custom domain comes back to that domain (auth-service oauthCallbackUrl)
+  const { data: domains } = useQuery({ queryKey: ['domains', projectId], queryFn: () => api.get(`/projects/${projectId}/domains`).then((r) => r.data as any[]).catch(() => []) });
+  const callbackUrls = [`${authUrl}/callback`, ...(Array.isArray(domains) ? domains : []).filter((d: any) => d.status === 'verified').map((d: any) => `https://${d.hostname}/auth/v1/callback`)];
   if (!cfg) return <p className="text-sm text-gray-500">Loading…</p>;
   const set = (k: string, v: any) => setCfg({ ...cfg, [k]: v });
   const prov = (p: string, k: string, v: any) => setCfg({ ...cfg, providers: { ...cfg.providers, [p]: { ...cfg.providers?.[p], [k]: v } } });
@@ -162,7 +165,7 @@ function Settings({ projectId }: { projectId: string }) {
           </div>
         </div>
       </Card>
-      <Card title="OAuth providers" description={`Callback URL to register with each provider: ${authUrl}/callback`}>
+      <Card title="OAuth providers" description={callbackUrls.length > 1 ? `Callback URLs to register with each provider: ${callbackUrls.join('  ·  ')} (sign-in started on a custom domain returns to it, so the provider shows your domain)` : `Callback URL to register with each provider: ${callbackUrls[0]}`}>
         <div className="grid gap-4 md:grid-cols-2">
           {OAUTH_PROVIDERS.map(({ id: p, label, url, apple }) => {
             const c = cfg.providers?.[p] ?? {};
