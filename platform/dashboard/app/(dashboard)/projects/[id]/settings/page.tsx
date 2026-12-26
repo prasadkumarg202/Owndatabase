@@ -203,7 +203,7 @@ function Secrets({ id }: { id: string }) {
       ]} />
       <form className="flex flex-wrap items-end gap-2 border-t border-gray-200 p-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <div className="w-56"><Input label="Name" placeholder="STRIPE_KEY" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value.toUpperCase() })} /></div>
-        <div className="w-72"><Input label="Value" type="password" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></div>
+        <div className="w-72"><Input label="Value" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></div>
         <Button type="submit" disabled={!form.name || !form.value} loading={save.isPending} data-testid="save-secret">Save secret</Button>
         <ErrorBox error={save.error} />
       </form>
@@ -251,7 +251,7 @@ function DatabaseSettings({ id }: { id: string }) {
         <form className="flex flex-wrap items-end gap-2 border-t border-gray-200 p-3" onSubmit={(e) => { e.preventDefault(); createRole.mutate(); }}>
           <div className="w-48"><Input label="New role name" placeholder="readonly" value={role.name} onChange={(e) => setRole({ ...role, name: e.target.value.toLowerCase() })} /></div>
           <label className="mb-2 flex items-center gap-1 text-xs"><input type="checkbox" checked={role.can_login} onChange={(e) => setRole({ ...role, can_login: e.target.checked })} />Can log in</label>
-          {role.can_login && <div className="w-56"><Input label="Password (12+ chars)" type="password" value={role.password} onChange={(e) => setRole({ ...role, password: e.target.value })} /></div>}
+          {role.can_login && <div className="w-56"><Input label="Password (12+ chars)" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={role.password} onChange={(e) => setRole({ ...role, password: e.target.value })} /></div>}
           <Button type="submit" size="sm" disabled={!role.name}>Create read-only role</Button>
         </form>
       </Card>

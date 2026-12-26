@@ -98,7 +98,7 @@ function Users({ projectId }: { projectId: string }) {
         <div className="space-y-3">
           <ErrorBox error={create.error} />
           <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          <Input label="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} hint="The email is marked as confirmed." />
+          <Input label="Password" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} hint="The email is marked as confirmed." />
         </div>
       </Modal>
     </div>
@@ -187,7 +187,7 @@ function Settings({ projectId }: { projectId: string }) {
                       </div>
                     </>
                   ) : (
-                    <Input label="Client secret" type="password" value={c.client_secret ?? ''} onChange={(e) => prov(p, 'client_secret', e.target.value)} />
+                    <Input label="Client secret" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={c.client_secret ?? ''} onChange={(e) => prov(p, 'client_secret', e.target.value)} />
                   )}
                   {url && <Input label={url} value={c.url ?? ''} onChange={(e) => prov(p, 'url', e.target.value)} />}
                   {['google', 'apple', 'azure', 'facebook', 'keycloak'].includes(p) && (
@@ -220,17 +220,17 @@ function Settings({ projectId }: { projectId: string }) {
           </div>
           {cfg.sms?.provider === 'twilio' && (<>
             <Input label="Account SID" value={cfg.sms?.twilio_account_sid ?? ''} onChange={(e) => sms('twilio_account_sid', e.target.value)} />
-            <Input label="Auth token" type="password" value={cfg.sms?.twilio_auth_token ?? ''} onChange={(e) => sms('twilio_auth_token', e.target.value)} />
+            <Input label="Auth token" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={cfg.sms?.twilio_auth_token ?? ''} onChange={(e) => sms('twilio_auth_token', e.target.value)} />
             <Input label="From number" value={cfg.sms?.twilio_from ?? ''} onChange={(e) => sms('twilio_from', e.target.value)} placeholder="+15005550006" />
             <Input label="Messaging service SID (instead of From)" value={cfg.sms?.twilio_messaging_service_sid ?? ''} onChange={(e) => sms('twilio_messaging_service_sid', e.target.value)} />
           </>)}
           {cfg.sms?.provider === '2factor' && (<>
-            <Input label="2Factor API key" type="password" value={cfg.sms?.twofactor_api_key ?? ''} onChange={(e) => sms('twofactor_api_key', e.target.value)} hint="From your 2Factor dashboard. Stored encrypted." />
+            <Input label="2Factor API key" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={cfg.sms?.twofactor_api_key ?? ''} onChange={(e) => sms('twofactor_api_key', e.target.value)} hint="From your 2Factor dashboard. Stored encrypted." />
             <Input label="OTP template name (optional)" value={cfg.sms?.twofactor_template ?? ''} onChange={(e) => sms('twofactor_template', e.target.value)} placeholder="OTP1" hint="Your DLT-approved OTP template in 2Factor. With 2Factor, this decides the SMS text; the message template above isn't used." />
           </>)}
           {cfg.sms?.provider === 'webhook' && (<>
             <Input label="Webhook URL" value={cfg.sms?.webhook_url ?? ''} onChange={(e) => sms('webhook_url', e.target.value)} placeholder="https://sms-adapter.example.com/send" />
-            <Input label="Signing secret (x-odb-signature)" type="password" value={cfg.sms?.webhook_secret ?? ''} onChange={(e) => sms('webhook_secret', e.target.value)} />
+            <Input label="Signing secret (x-odb-signature)" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={cfg.sms?.webhook_secret ?? ''} onChange={(e) => sms('webhook_secret', e.target.value)} />
           </>)}
         </div>
       </Card>
@@ -244,7 +244,7 @@ function Settings({ projectId }: { projectId: string }) {
               <option value="hcaptcha">hCaptcha</option>
             </select>
           </div>
-          <Input label="Secret key" type="password" value={cfg.captcha?.secret ?? ''} onChange={(e) => setCfg({ ...cfg, captcha: { ...cfg.captcha, secret: e.target.value } })} />
+          <Input label="Secret key" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={cfg.captcha?.secret ?? ''} onChange={(e) => setCfg({ ...cfg, captcha: { ...cfg.captcha, secret: e.target.value } })} />
         </div>
       </Card>
       <div className="flex items-center gap-3"><Button onClick={() => save.mutate()} loading={save.isPending} data-testid="save-auth-settings">Save settings</Button><ErrorBox error={save.error} /></div>

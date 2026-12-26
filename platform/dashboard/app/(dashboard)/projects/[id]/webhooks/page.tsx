@@ -100,7 +100,7 @@ With a secret: x-odb-timestamp and x-odb-signature: sha256=HMAC_SHA256(secret, "
             <div className="w-28"><Select label="Method" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })} options={['POST', 'PUT', 'PATCH']} /></div>
             <div className="flex-1"><Input label="URL" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://api.example.com/hooks/orders" /></div>
           </div>
-          <Input label="Signing secret (optional)" type="password" value={form.secret} onChange={(e) => setForm({ ...form, secret: e.target.value })} hint="At least 8 characters" />
+          <Input label="Signing secret (optional)" type="password" autoComplete="new-password" data-1p-ignore data-lpignore="true" value={form.secret} onChange={(e) => setForm({ ...form, secret: e.target.value })} hint="At least 8 characters" />
         </div>
       </Modal>
     </div>
