@@ -61,8 +61,9 @@ export const DEFAULT_AUTH_CONFIG = {
   enable_phone_auth: false,
   sms_otp_expiry_minutes: Number(process.env['SMS_OTP_EXPIRY_MINUTES']) || 10,
   sms: {
-    provider: 'none' as 'none' | 'twilio' | 'webhook' | 'log',
+    provider: 'none' as 'none' | 'twilio' | '2factor' | 'webhook' | 'log',
     twilio_account_sid: '', twilio_auth_token: '', twilio_from: '', twilio_messaging_service_sid: '',
+    twofactor_api_key: '', twofactor_template: '',
     webhook_url: '', webhook_secret: '',
     template: process.env['SMS_TEMPLATE'] || 'Your verification code is {{code}}',
     test_otp: '',
@@ -71,7 +72,7 @@ export const DEFAULT_AUTH_CONFIG = {
   captcha: { enabled: false, provider: 'turnstile' as 'turnstile' | 'hcaptcha', secret: '' },
 };
 
-const SMS_SECRETS = ['twilio_auth_token', 'webhook_secret'] as const;
+const SMS_SECRETS = ['twilio_auth_token', 'twofactor_api_key', 'webhook_secret'] as const;
 const MASK = '••••••••';
 
 /** OAuth providers the auth service supports (auth-service/src/routes/oauth.ts) */
@@ -105,11 +106,14 @@ const authConfigSchema = z.object({
   enable_phone_auth: z.boolean(),
   sms_otp_expiry_minutes: z.number().int().min(1).max(60),
   sms: z.object({
-    provider: z.enum(['none', 'twilio', 'webhook', 'log']),
+    provider: z.enum(['none', 'twilio', '2factor', 'webhook', 'log']),
     twilio_account_sid: z.string().max(64),
     twilio_auth_token: z.string().max(128),
     twilio_from: z.string().max(32),
     twilio_messaging_service_sid: z.string().max(64),
+    // the masked value (••••••••) comes back from the UI when the key is unchanged
+    twofactor_api_key: z.string().max(100).refine((k) => k === '' || k === MASK || /^[A-Za-z0-9-]+$/.test(k), '2Factor API key: letters, digits and dashes only'),
+    twofactor_template: z.string().max(60).refine((t) => /^[A-Za-z0-9 _-]*$/.test(t), '2Factor template name: letters, digits, spaces, _ and - only'),
     webhook_url: z.string().max(500).refine((u) => u === '' || /^https?:\/\//.test(u), 'webhook_url must be an http(s) URL'),
     webhook_secret: z.string().max(200),
     template: z.string().max(300).refine((t) => /\{\{\s*\.?code\s*\}\}/i.test(t), 'template must contain {{code}} (or {{ .Code }})'),
@@ -384,6 +388,9 @@ export const projectRoutes: FastifyPluginAsync = async (server: FastifyInstance)
       for (const k of SMS_SECRETS) if (input.data.sms[k] === MASK) next.sms[k] = current.sms?.[k] ?? '';
       if (next.sms.provider === 'twilio' && !(next.sms.twilio_account_sid && next.sms.twilio_auth_token && (next.sms.twilio_from || next.sms.twilio_messaging_service_sid))) {
         return reply.status(400).send({ error: 'Validation Error', message: 'Twilio needs an account SID, auth token and a from number or messaging service SID' });
+      }
+      if (next.sms.provider === '2factor' && !next.sms.twofactor_api_key) {
+        return reply.status(400).send({ error: 'Validation Error', message: '2Factor needs an API key' });
       }
       if (next.sms.provider === 'webhook' && !next.sms.webhook_url) {
         return reply.status(400).send({ error: 'Validation Error', message: 'The webhook provider needs a webhook_url' });

@@ -146,6 +146,26 @@ def test_sms_provider_settings_are_redacted(owner):
     assert r.status_code == 502, r.text
 
 
+def test_2factor_provider_settings(owner):
+    p = create_project(owner, "2Factor settings")
+    # the API key is required
+    r = owner.put(f"/projects/{p.id}/auth-config", json={"sms": {"provider": "2factor"}})
+    assert r.status_code == 400, r.text
+    # nothing but letters, digits and dashes can reach the URL path
+    r = owner.put(f"/projects/{p.id}/auth-config", json={"sms": {"provider": "2factor", "twofactor_api_key": "abc/../x"}})
+    assert r.status_code == 400, r.text
+    key = str(uuid.uuid4())
+    r = owner.put(f"/projects/{p.id}/auth-config", json={"sms": {"provider": "2factor", "twofactor_api_key": key, "twofactor_template": "OTP1"}})
+    assert r.status_code == 200, r.text
+    cfg = owner.get(f"/projects/{p.id}/auth-config").json()
+    assert cfg["sms"]["provider"] == "2factor" and cfg["sms"]["twofactor_template"] == "OTP1"
+    assert cfg["sms"]["twofactor_api_key"] == "••••••••"
+    # sending the mask back keeps the stored key
+    r = owner.put(f"/projects/{p.id}/auth-config", json={"sms": {**cfg["sms"], "twofactor_template": "LOGIN"}})
+    assert r.status_code == 200, r.text
+    assert owner.get(f"/projects/{p.id}/auth-config").json()["sms"]["twofactor_api_key"] == "••••••••"
+
+
 def test_supabase_style_template_and_test_numbers(owner, dev_sms):
     p = create_project(owner, "Phone test numbers")
     test_phone = new_phone()

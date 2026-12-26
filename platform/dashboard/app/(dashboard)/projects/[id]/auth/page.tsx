@@ -208,6 +208,7 @@ function Settings({ projectId }: { projectId: string }) {
             <select id="sms-provider" className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm" value={cfg.sms?.provider ?? 'none'} onChange={(e) => sms('provider', e.target.value)}>
               <option value="none">Platform default</option>
               <option value="twilio">Twilio</option>
+              <option value="2factor">2Factor (India)</option>
               <option value="webhook">Webhook (MSG91, Gupshup, SNS, …)</option>
               <option value="log">Log only — never send (development)</option>
             </select>
@@ -222,6 +223,10 @@ function Settings({ projectId }: { projectId: string }) {
             <Input label="Auth token" type="password" value={cfg.sms?.twilio_auth_token ?? ''} onChange={(e) => sms('twilio_auth_token', e.target.value)} />
             <Input label="From number" value={cfg.sms?.twilio_from ?? ''} onChange={(e) => sms('twilio_from', e.target.value)} placeholder="+15005550006" />
             <Input label="Messaging service SID (instead of From)" value={cfg.sms?.twilio_messaging_service_sid ?? ''} onChange={(e) => sms('twilio_messaging_service_sid', e.target.value)} />
+          </>)}
+          {cfg.sms?.provider === '2factor' && (<>
+            <Input label="2Factor API key" type="password" value={cfg.sms?.twofactor_api_key ?? ''} onChange={(e) => sms('twofactor_api_key', e.target.value)} hint="From your 2Factor dashboard. Stored encrypted." />
+            <Input label="OTP template name (optional)" value={cfg.sms?.twofactor_template ?? ''} onChange={(e) => sms('twofactor_template', e.target.value)} placeholder="OTP1" hint="Your DLT-approved OTP template in 2Factor. With 2Factor, this decides the SMS text; the message template above isn't used." />
           </>)}
           {cfg.sms?.provider === 'webhook' && (<>
             <Input label="Webhook URL" value={cfg.sms?.webhook_url ?? ''} onChange={(e) => sms('webhook_url', e.target.value)} placeholder="https://sms-adapter.example.com/send" />

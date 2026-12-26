@@ -3,6 +3,8 @@
  * falling back to platform-wide TWILIO_* env vars:
  *
  *   twilio   — Twilio Messages API (from number or messaging service SID)
+ *   2factor  — 2Factor.in OTP SMS (India). AapStack still makes and checks the
+ *              code; 2Factor delivers it with the project's 2Factor OTP template.
  *   webhook  — POST {to, body, code, project_id} to your own URL, signed with
  *              HMAC-SHA256 (x-odb-signature: sha256=<hex>). Use it for MSG91,
  *              Gupshup, AWS SNS, WhatsApp, ... behind a small adapter.
@@ -18,11 +20,14 @@ import { redis } from './redis.js';
 
 export interface SmsSettings {
   /** none = platform default (TWILIO_*); log = never send (development / staging / tests) */
-  provider?: 'none' | 'twilio' | 'webhook' | 'log';
+  provider?: 'none' | 'twilio' | '2factor' | 'webhook' | 'log';
   twilio_account_sid?: string;
   twilio_auth_token?: string;
   twilio_from?: string;
   twilio_messaging_service_sid?: string;
+  /** 2Factor.in API key (sealed in the vault) and optional OTP template name from the 2Factor dashboard */
+  twofactor_api_key?: string;
+  twofactor_template?: string;
   webhook_url?: string;
   webhook_secret?: string;
   template?: string;
@@ -104,6 +109,7 @@ export async function sendSmsCode(projectId: string, settings: SmsSettings, to: 
   // the project's own Twilio token / webhook secret are sealed in the vault
   s.twilio_auth_token = await authSecret(projectId, 'auth.sms.twilio_auth_token', s.twilio_auth_token);
   s.webhook_secret = await authSecret(projectId, 'auth.sms.webhook_secret', s.webhook_secret);
+  s.twofactor_api_key = await authSecret(projectId, 'auth.sms.twofactor_api_key', s.twofactor_api_key);
   // {{code}} or Supabase's {{ .Code }}
   const body = (s.template || config.SMS_TEMPLATE || 'Your verification code is {{code}}').replace(CODE_PLACEHOLDER, code);
 
@@ -133,6 +139,24 @@ export async function sendSmsCode(projectId: string, settings: SmsSettings, to: 
       signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new Error(`Twilio returned ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    return;
+  }
+
+  if (s.provider === '2factor') {
+    // GET /API/V1/{key}/SMS/{phone}/{code}/{template}: 2Factor sends our code with its approved
+    // (DLT) template, so the message template above is not used. The key is in the URL, so it is
+    // never put in an error message or log.
+    const key = s.twofactor_api_key ?? '';
+    if (!key) throw new SmsNotConfigured('2Factor needs an API key');
+    const phone = to.replace(/^\+/, '');
+    const parts = [key, 'SMS', phone, code, s.twofactor_template?.trim()].filter(Boolean).map((x) => encodeURIComponent(x as string));
+    const res = await fetch(`https://2factor.in/API/V1/${parts.join('/')}`, { signal: AbortSignal.timeout(10_000) });
+    const text = await res.text();
+    let status = '', details = '';
+    try { const j = JSON.parse(text); status = String(j.Status ?? ''); details = String(j.Details ?? ''); } catch { /* not JSON */ }
+    if (!res.ok || status.toLowerCase() !== 'success') {
+      throw new Error(`2Factor returned ${res.status}${details ? `: ${(key ? details.split(key).join('***') : details).slice(0, 300)}` : ''}`);
+    }
     return;
   }
 

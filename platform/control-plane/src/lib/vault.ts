@@ -132,6 +132,7 @@ export function authSecretPaths(auth: any): [string[], string][] {
   const out: [string[], string][] = [];
   for (const p of Object.keys(auth?.providers ?? {})) out.push([['providers', p, 'client_secret'], `auth.providers.${p}.client_secret`]);
   out.push([['sms', 'twilio_auth_token'], 'auth.sms.twilio_auth_token']);
+  out.push([['sms', 'twofactor_api_key'], 'auth.sms.twofactor_api_key']);
   out.push([['sms', 'webhook_secret'], 'auth.sms.webhook_secret']);
   out.push([['captcha', 'secret'], 'auth.captcha.secret']);
   return out;

@@ -65,7 +65,7 @@ A GraphQL endpoint is also available per project.
 ## 3. OTP sign-in (phone and email)
 
 **Phone (SMS / WhatsApp).** Turn on phone sign-in in *Authentication → Settings* and choose an SMS
-provider: the built-in **Twilio** connector, or a **webhook** for MSG91, Gupshup, AWS SNS, WhatsApp
+provider: the built-in **Twilio** or **2Factor** connector, or a **webhook** for MSG91, Gupshup, AWS SNS, WhatsApp
 or any gateway. Codes are 6 digits.
 
 \`\`\`js

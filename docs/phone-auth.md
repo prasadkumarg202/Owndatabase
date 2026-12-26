@@ -13,7 +13,7 @@ Project → Authentication → Settings → **Phone (SMS)**:
 |---|---|
 | Enable phone sign-in | Off by default. Every phone endpoint returns 403 until it is on. |
 | Code lifetime | Minutes an SMS code stays valid (default 10). |
-| SMS provider | **Platform default** (the `TWILIO_*` env vars on the auth service), **Twilio** (per-project account), or **Webhook**. |
+| SMS provider | **Platform default** (the `TWILIO_*` env vars on the auth service), **Twilio** (per-project account), **2Factor** (per-project 2Factor.in account), or **Webhook**. |
 | Message template | Must contain `{{code}}` (Supabase's `{{ .Code }}` also works). |
 | Test numbers | `+919999999999=123456, …` — no SMS is sent to these; the fixed code signs in (app-store review, CI). |
 
@@ -26,8 +26,18 @@ Platform defaults (env on the auth service, used when a project sets nothing):
 `TWILIO_FROM`), `SMS_TEMPLATE`, `SMS_OTP_EXPIRY_MINUTES`, and
 `SMS_TEST_OTP` (test numbers for every project).
 
-Secrets (Twilio auth token, webhook signing secret) are masked when read back;
+Secrets (Twilio auth token, 2Factor API key, webhook signing secret) are masked when read back;
 sending the mask unchanged keeps the stored value.
+
+### 2Factor provider (India)
+
+Set the **2Factor API key** and, optionally, the **OTP template name** you had
+approved in 2Factor (DLT). AapStack makes and checks the 6-digit code itself and
+asks 2Factor to deliver it (`GET https://2factor.in/API/V1/{key}/SMS/{phone}/{code}/{template}`).
+The SMS text comes from the 2Factor template, so the message template setting
+is not used with this provider. Numbers are sent with their country code and
+without the `+` (`919876543210`). The API key is sealed in the vault and masked
+when read back.
 
 ### Webhook provider (MSG91, Gupshup, AWS SNS, WhatsApp, ...)
 
