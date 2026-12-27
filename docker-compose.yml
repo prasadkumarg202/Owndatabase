@@ -393,6 +393,13 @@ services:
       FUNCTIONS_RUNTIME_URL: http://functions-runtime:3010
       FUNCTIONS_RUNTIME_TOKEN: ${FUNCTIONS_RUNTIME_TOKEN:?FUNCTIONS_RUNTIME_TOKEN is required (make generate-secrets)}
       FUNCTIONS_GATEWAY_URL: http://gateway
+      # Requests per minute (docs/security.md). Anon traffic is counted per API key + client IP:
+      # apps that call from Cloudflare Workers or a server share a few IPs, hence the headroom.
+      RATE_LIMIT_ANON: ${RATE_LIMIT_ANON:-3000}
+      RATE_LIMIT_AUTHENTICATED: ${RATE_LIMIT_AUTHENTICATED:-3000}
+      RATE_LIMIT_SERVICE: ${RATE_LIMIT_SERVICE:-20000}
+      # Most rows one REST/GraphQL read returns; clients page past it with Range or limit/offset
+      MAX_ROWS: ${MAX_ROWS:-5000}
     volumes:
       - ./platform/data-plane/api-service/src:/app/src
     networks:
@@ -512,6 +519,10 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-${MINIO_ROOT_USER:-minioadmin}}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-${MINIO_ROOT_PASSWORD:-minioadmin}}
       S3_REGION: ${S3_REGION:-us-east-1}
+      # Requests per minute (docs/security.md)
+      STORAGE_RATE_LIMIT_ANON: ${STORAGE_RATE_LIMIT_ANON:-3000}
+      STORAGE_RATE_LIMIT_AUTHENTICATED: ${STORAGE_RATE_LIMIT_AUTHENTICATED:-3000}
+      STORAGE_RATE_LIMIT_SERVICE: ${STORAGE_RATE_LIMIT_SERVICE:-20000}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
       STORAGE_FS_ROOT: /data/storage
       PUBLIC_URL: ${SITE_URL:-http://localhost}

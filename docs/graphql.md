@@ -19,7 +19,7 @@ For every table or view `orders`:
 
 | Field | |
 |---|---|
-| `orders(where, orderBy, limit, offset): [Orders!]!` | list (limit defaults to and is capped at `MAX_ROWS`, 1000) |
+| `orders(where, orderBy, limit, offset): [Orders!]!` | list (limit defaults to and is capped at `MAX_ROWS`, 5000) |
 | `orders_by_pk(id: …): Orders` | one row by primary key |
 | `orders_count(where): Int!` | |
 | `insert_orders(objects: [OrdersInsert!]!): [Orders!]!` | omitted columns get their defaults |

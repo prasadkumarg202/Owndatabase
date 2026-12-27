@@ -147,10 +147,10 @@ Three key types with separate permissions:
 | Auth signup | 30 / hour / IP |
 | Email OTP / magic link | 5 / 15 min / address; 5 guesses per code |
 | SMS OTP | 5 / hour / number, 20 / hour / IP |
-| REST + RPC, anon | 600 / min per key + client IP (`RATE_LIMIT_ANON`) |
-| REST + RPC, signed-in user | 1200 / min per user (`RATE_LIMIT_AUTHENTICATED`) |
-| REST + RPC, service_role | 6000 / min per key + client IP (`RATE_LIMIT_SERVICE`) |
-| Storage, anon / user / service_role | 600 / 1200 / 6000 per min (`STORAGE_RATE_LIMIT_ANON` / `_AUTHENTICATED` / `_SERVICE`) |
+| REST + RPC, anon | 3000 / min per key + client IP (`RATE_LIMIT_ANON`). Apps that call from Cloudflare Workers or their own server put many users behind a few IPs; raise it as they grow |
+| REST + RPC, signed-in user | 3000 / min per user (`RATE_LIMIT_AUTHENTICATED`) |
+| REST + RPC, service_role | 20000 / min per key + client IP (`RATE_LIMIT_SERVICE`) |
+| Storage, anon / user / service_role | 3000 / 3000 / 20000 per min (`STORAGE_RATE_LIMIT_ANON` / `_AUTHENTICATED` / `_SERVICE`) |
 | Unknown API keys | 100 / min per client IP (`AUTH_FAILURES_PER_MINUTE`); after that only keys already in use are accepted from that address for the rest of the minute |
 | Realtime | 50 messages / s per connection (`REALTIME_MAX_MESSAGES_PER_SECOND`); connections per project in [limits.md](limits.md) |
 | Per API key (optional) | `rate_limit_per_minute` across all clients |

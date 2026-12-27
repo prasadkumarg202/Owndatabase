@@ -112,9 +112,9 @@ async function getBucket(projectId: string, name: string): Promise<Bucket> {
 
 // Requests per minute per API key + client (or per signed-in user), as in the REST API; fails open without Redis
 const RATE_LIMITS = {
-  anon: Number(process.env['STORAGE_RATE_LIMIT_ANON'] ?? 600),
-  authenticated: Number(process.env['STORAGE_RATE_LIMIT_AUTHENTICATED'] ?? 1200),
-  service_role: Number(process.env['STORAGE_RATE_LIMIT_SERVICE'] ?? 6000),
+  anon: Number(process.env['STORAGE_RATE_LIMIT_ANON'] || 3000),
+  authenticated: Number(process.env['STORAGE_RATE_LIMIT_AUTHENTICATED'] || 3000),
+  service_role: Number(process.env['STORAGE_RATE_LIMIT_SERVICE'] || 20000),
 };
 
 async function rateLimit(req: FastifyRequest, a: RequestAuth) {
