@@ -34,6 +34,28 @@
 # Routes, shared by every site below
 # ─────────────────────────────────────────────────────────────────────────────
 (routes) {
+    # ── Access log: one JSON line per request (time, client, method, path, status,
+    # duration), so a request that never reaches a service can still be traced.
+    # Headers are left out (they carry API keys and tokens), and so are key and
+    # token values in query strings. Rolled at 20 MB, 7 files kept.
+    log {
+        output file /data/access.log {
+            roll_size 20MiB
+            roll_keep 7
+        }
+        format filter {
+            request>headers delete
+            resp_headers delete
+            request>uri query {
+                replace apikey REDACTED
+                replace token REDACTED
+                replace access_token REDACTED
+                replace refresh_token REDACTED
+            }
+            wrap json
+        }
+    }
+
     # ── Project URL prefix, for supabase-js and other Supabase clients:
     #    createClient('https://<host>/p/<projectId>', anonKey)
     #    /p/<id>/rest/v1/orders → /rest/v1/<id>/orders (same for auth, storage, functions, graphql)
